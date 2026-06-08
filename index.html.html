@@ -419,7 +419,7 @@ footer p { font-size:12px; color:var(--gray); }
 </div>
 
 <script>
-const BREVO_API_KEY = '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';
+const BREVO_API_KEY = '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';
 const BREVO_LIST_ID = 3;
 
 // ── GATE ──────────────────────────────────
@@ -448,6 +448,7 @@ async function handleGate() {
 
   // Unlock regardless of API result
   document.getElementById('user-name-display').textContent = name.split(' ')[0];
+  window._userEmail = email;
   document.getElementById('gate-screen').style.display = 'none';
   document.getElementById('valuation-screen').style.display = 'block';
   window.scrollTo(0,0);
@@ -613,6 +614,30 @@ function switchType(el){
   renderFields(el.dataset.type);
 }
 
+async function updateBrevoValuation(email, tipo, lo, hi) {
+  const tipoLabel = {
+    saas:'SaaS', ecommerce:'E-commerce', newsletter:'Newsletter',
+    youtube:'Canal YouTube', conteudo:'Site de Conteúdo',
+    infoproduto:'Infoproduto', app:'App Mobile', agencia:'Agência Digital'
+  };
+  try {
+    await fetch('https://api.brevo.com/v3/contacts/' + encodeURIComponent(email), {
+      method: 'PUT',
+      headers: {
+        'accept':'application/json','content-type':'application/json',
+        'api-key': BREVO_API_KEY
+      },
+      body: JSON.stringify({
+        attributes: {
+          TIPO_NEGOCIO: tipoLabel[tipo] || tipo,
+          VALUATION_MIN: fmt(lo),
+          VALUATION_MAX: fmt(hi)
+        }
+      })
+    });
+  } catch(e) { console.warn('Brevo update:', e.message); }
+}
+
 function calcValuation(){
   const err = document.getElementById('error-msg');
   err.style.display = 'none';
@@ -646,6 +671,9 @@ function calcValuation(){
   const rb = document.getElementById('result-box');
   rb.classList.remove('hidden');
   rb.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+  // Salva no Brevo silenciosamente
+  if(window._userEmail) updateBrevoValuation(window._userEmail, currentType, lo, hi);
 }
 
 // init
